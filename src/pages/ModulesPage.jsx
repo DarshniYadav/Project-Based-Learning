@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Calendar from "react-calendar";
 import Header from "../components/Header";
 import "react-calendar/dist/Calendar.css";
@@ -76,10 +76,6 @@ export default function ModulesPage() {
     console.log("resources:", resources);
     console.log("moduleDetails:", moduleDetails);
 
-    const generateModuleProgress = () => {
-        return Math.floor(Math.random() * 100);
-    };
-
     const addDays = (date, days) => {
         const result = new Date(date);
         result.setDate(result.getDate() + days);
@@ -91,7 +87,8 @@ export default function ModulesPage() {
         return modules.map((module, index) => {
             const start = addDays(today, index * 7);
             const end = addDays(start, 6);
-            const progress = generateModuleProgress();
+            // Use a stable progress value based on module_id hash instead of random
+            const progress = (module.module_id?.charCodeAt(0) || index) % 100;
             return {
                 ...module,
                 start_date: start,
@@ -131,35 +128,38 @@ export default function ModulesPage() {
         }
     };
 
-    const tileContent = ({ date, view }) => {
-        if (view === "month" && modulesData) {
-            const withDates = generateFakeDates(modulesData);
-            const matchingModule = withDates.find((module) => {
-                return date >= module.start_date && date <= module.end_date;
-            });
-            return matchingModule ? (
-                <div title={`Assigned to: ${matchingModule.module_title}`} className="text-[8px] text-center">
-                    {matchingModule.module_title.split(" ")[0]}
-                </div>
-            ) : null;
-        }
-    };
-
-    const tileClassName = ({ date, view }) => {
-        if (view === "month" && modulesData) {
-            const withDates = generateFakeDates(modulesData);
-            const index = withDates.findIndex((module) => {
-                return date >= module.start_date && date <= module.end_date;
-            });
-            return index !== -1 ? `module-color-${index % 5}` : null;
-        }
-        return null;
-    };
-
     if (isLoading) return <div className="text-white p-8">Loading modules...</div>;
     if (isError || !modulesData) return <div className="text-white p-8">Failed to load modules.</div>;
 
-    const modulesWithDates = generateFakeDates(modulesData);
+    // Memoize modulesWithDates to prevent re-calculation on every render (must be before callbacks that use it)
+    const modulesWithDates = useMemo(() => generateFakeDates(modulesData), [modulesData]);
+
+    const tileContent = useMemo(() => {
+        return ({ date, view }) => {
+            if (view === "month" && modulesWithDates) {
+                const matchingModule = modulesWithDates.find((module) => {
+                    return date >= module.start_date && date <= module.end_date;
+                });
+                return matchingModule ? (
+                    <div title={`Assigned to: ${matchingModule.module_title}`} className="text-[8px] text-center">
+                        {matchingModule.module_title.split(" ")[0]}
+                    </div>
+                ) : null;
+            }
+        };
+    }, [modulesWithDates]);
+
+    const tileClassName = useMemo(() => {
+        return ({ date, view }) => {
+            if (view === "month" && modulesWithDates) {
+                const index = modulesWithDates.findIndex((module) => {
+                    return date >= module.start_date && date <= module.end_date;
+                });
+                return index !== -1 ? `module-color-${index % 5}` : null;
+            }
+            return null;
+        };
+    }, [modulesWithDates]);
 
     return (
         <div className="min-h-screen bg-[#0C111D] text-[#F2F2F2] min-w-screen">

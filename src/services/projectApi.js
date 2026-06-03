@@ -2,11 +2,13 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { persistReducer } from 'redux-persist';
 import storage from 'redux-persist/lib/storage'; // defaults to localStorage for web
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8001';
+
 // RTK Query API definition
 const projectApiBase = createApi({
     reducerPath: 'projectApi',
     baseQuery: fetchBaseQuery({
-        baseUrl: 'http://localhost:8000', // replace if using another URL
+        baseUrl: API_BASE_URL,
     }),
     endpoints: (builder) => ({
         suggestProjects: builder.mutation({

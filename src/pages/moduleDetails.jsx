@@ -8,9 +8,10 @@ import Header from "../components/Header";
 
 export default function ModuleDetailPage() {
     const location = useLocation();
-    const { module, activeDay: initialDay = 0, activeTask: initialTask = 0 } = location.state || {};
+    const { module, activeDay: initialDay = 0, activeTask: initialTask = 0, title: projectTitle } = location.state || {};
     const [activeStep, setActiveStep] = useState(initialDay * 3 + initialTask); // Flatten index: each day has 1 task
     const [animateIn, setAnimateIn] = useState(false);
+    const backToModulesPath = projectTitle ? `/modules/${encodeURIComponent(projectTitle)}` : "/projects";
 
 
     useEffect(() => {
@@ -38,11 +39,12 @@ export default function ModuleDetailPage() {
 
     // Flatten tasks across all days for navigation
     const allTasks = days.flatMap((day) => day.tasks) || [];
+    const currentTask = allTasks[activeStep] || {};
     if (!module || !days || allTasks.length === 0) {
         return (
             <div className="min-h-screen bg-gradient-to-br from-[#0C111D] to-[#1a1a4a] text-[#F2F2F2] flex flex-col items-center justify-center">
                 <h2 className="text-2xl mb-4">Module not found</h2>
-                <Link to="/modules" className="text-[#0095FF] hover:underline flex items-center">
+                <Link to={backToModulesPath} className="text-[#0095FF] hover:underline flex items-center">
                     <ChevronLeft className="w-4 h-4 mr-1" /> Back to modules
                 </Link>
             </div>
@@ -81,7 +83,7 @@ export default function ModuleDetailPage() {
             <div className="max-w-7xl mx-auto px-6 py-10">
                 {/* Back button */}
                 <Link
-                    to="/modules"
+                    to={backToModulesPath}
                     className="inline-flex items-center text-[#0095FF] hover:text-[#0095FF]/80 mb-8 transition-colors"
                 >
                     <ChevronLeft className="w-5 h-5 mr-1" /> Back to Modules
@@ -93,9 +95,9 @@ export default function ModuleDetailPage() {
                     <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#0095FF]/10 rounded-full filter blur-3xl"></div>
                     <div className="relative z-10">
                         <h1 className="text-3xl md:text-4xl font-bold mb-4 bg-gradient-to-r from-[#F2F2F2] to-[#0095FF] bg-clip-text text-transparent">
-                            {module.title}
+                            {module?.title || "Untitled Module"}
                         </h1>
-                        <p className="text-lg text-[#F2F2F2]/80 max-w-4xl">{module.description}</p>
+                        <p className="text-lg text-[#F2F2F2]/80 max-w-4xl">{module?.description || "No description available."}</p>
                         <div className="mt-6 flex items-center">
                             <div className="bg-[#0095FF]/20 text-[#0095FF] px-4 py-2 rounded-full text-sm font-medium">
                                 {allTasks.length} Tasks
@@ -163,7 +165,7 @@ export default function ModuleDetailPage() {
                                         Task {activeStep + 1}
                                     </div>
                                     <h2 className="text-2xl font-bold ml-4 text-[#F2F2F2]">
-                                        {allTasks[activeStep].title}
+                                        {currentTask.title || "Untitled Task"}
                                     </h2>
                                 </div>
 
@@ -200,27 +202,27 @@ export default function ModuleDetailPage() {
                                 {/* Explanation */}
                                 <div className="bg-[#191C27] rounded-xl p-6 border border-[#2D2E34]/30">
                                     <h3 className="text-lg font-semibold mb-3 text-[#F2F2F2]">Explanation</h3>
-                                    <p className="text-[#F2F2F2]/80">{allTasks[activeStep].explanation}</p>
+                                    <p className="text-[#F2F2F2]/80">{currentTask.explanation || "No explanation provided."}</p>
                                 </div>
 
                                 {/* Algorithm */}
-                                {allTasks[activeStep].algorithm && (
+                                {currentTask.algorithm && (
                                     <div className="bg-[#191C27] rounded-xl p-6 border border-[#2D2E34]/30">
                                         <h3 className="text-lg font-semibold mb-3 text-[#F2F2F2]">Algorithm</h3>
                                         <div className="bg-[#0C111D] rounded-lg p-4 font-mono text-sm text-[#F2F2F2]/80">
                                             <ol className="list-decimal list-inside space-y-2">
-                                                {cleanList(allTasks[activeStep].algorithm)}
+                                                {cleanList(currentTask.algorithm)}
                                             </ol>
                                         </div>
                                     </div>
                                 )}
 
                                 {/* Code */}
-                                {allTasks[activeStep].code && (
+                                {currentTask.code && (
                                     <div className="bg-[#191C27] rounded-xl p-6 border border-[#2D2E34]/30">
                                         <h3 className="text-lg font-semibold mb-3 text-[#F2F2F2]">Code</h3>
                                         <pre className="bg-[#0C111D] rounded-lg p-4 text-[#00FF9D]/90 text-sm overflow-x-auto">
-                                            <code>{allTasks[activeStep].code}</code>
+                                            <code>{currentTask.code}</code>
                                         </pre>
                                     </div>
                                 )}
@@ -230,7 +232,7 @@ export default function ModuleDetailPage() {
                                     <h3 className="text-lg font-semibold mb-3 text-[#F2F2F2]">Example</h3>
                                     <div className="bg-[#0C111D] rounded-lg p-4 font-mono text-sm text-[#F2F2F2]/80">
                                         <ol className="list-decimal list-inside space-y-2">
-                                            {cleanList(allTasks[activeStep].example)}
+                                            {cleanList(currentTask.example)}
                                         </ol>
                                     </div>
                                 </div>
@@ -239,7 +241,7 @@ export default function ModuleDetailPage() {
                                 <div className="bg-[#191C27] rounded-xl p-6 border border-[#2D2E34]/30">
                                     <h3 className="text-lg font-semibold mb-3 text-[#F2F2F2]">Resources</h3>
                                     <div className="space-y-3">
-                                        {allTasks[activeStep].resources.map((resource, index) => (
+                                        {(currentTask.resources || []).map((resource, index) => (
                                             <a
                                                 key={index}
                                                 href={resource.replace(/"/g, "")} // Remove quotes from resource URLs

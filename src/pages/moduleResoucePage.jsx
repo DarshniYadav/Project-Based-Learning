@@ -259,7 +259,7 @@ const handleGenerateDiagrams = async () => {
                                     {activeFilter === "Days" ? (
                                         <Link
                                             to="/moduleDetails"
-                                            state={{ module, activeDay: editorPickDay.day_number, activeTask: 0 }}
+                                            state={{ module, activeDay: editorPickDay.day_number, activeTask: 0, title }}
                                             className="bg-[#141824] hover:bg-[#191C27] text-white px-4 py-2 rounded-lg transition-all duration-300 flex items-center"
                                         >
                                             View Task
@@ -321,6 +321,7 @@ const handleGenerateDiagrams = async () => {
                                                         module,
                                                         activeDay: day.day_number,
                                                         activeTask: day.day_number === editorPickDay?.day_number ? taskIndex + 1 : taskIndex,
+                                                        title,
                                                     }}
                                                     className="bg-[#141824] hover:bg-[#191C27] text-white px-3 py-1 rounded-lg transition-all duration-300 flex items-center"
                                                 >
